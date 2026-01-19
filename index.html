@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>DOIS GUERREIROS ALADOS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* RESET E CONFIGURAÇÕES GERAIS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Arial', sans-serif;
+            position: fixed;
+        }
+
+        /* TELA DE CARREGAMENTO */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #000428 0%, #004e92 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            color: white;
+        }
+
+        .loading-logo {
+            font-size: 3.5rem;
+            color: #FFD700;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #FFD700;
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.1); opacity: 1; text-shadow: 0 0 30px #FFD700; }
+        }
+
+        .loading-bar-container {
+            width: 80%;
+            max-width: 300px;
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+
+        .loading-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #FFD700, #FF8C00);
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+
+        #loading-text {
+            font-size: 1rem;
+            color: #87CEEB;
+            text-align: center;
+            padding: 0 20px;
+            margin-top: 10px;
+        }
+
+        /* CONTAINER PRINCIPAL */
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: none;
+            background: #000;
+        }
+
+        /* CANVAS DO JOGO */
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 1;
+        }
+
+        /* HUD DO JOGO */
+        #game-hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* BARRAS DE VIDA E KI */
+        .player-hud {
+            position: absolute;
+            top: 10px;
+            width: 90%;
+            max-width: 400px;
+            padding: 10px;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid;
+            border-radius: 15px;
+            backdrop-filter: blur(5px);
+        }
+
+        #player1-hud {
+            left: 5%;
+            border-color: #FF4444;
+        }
+
+        #player2-hud {
+            right: 5%;
+            border-color: #4444FF;
+        }
+
+        .player-name {
+            color: white;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .health-container, .ki-container {
+            margin: 5px 0;
+        }
+
+        .health-bar, .ki-bar {
+            height: 12px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FF0000, #FF8800);
+            width: 100%;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .ki-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00AAFF, #0088FF);
+            width: 100%;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hud-label {
+            font-size: 0.7rem;
+            color: #CCC;
+            margin-top: 2px;
+        }
+
+        /* CONTADOR DE ROUND E TEMPO */
+        #round-info {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 15px;
+            border-radius: 10px;
+            border: 2px solid gold;
+        }
+
+        #round-text {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: gold;
+        }
+
+        #timer {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* COMBO DISPLAY */
+        #combo-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 0 0 20px red;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        /* CONTROLES FLUTUANTES */
+        #controls-overlay {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 0 10px;
+            z-index: 3;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 5px;
+            width: 120px;
+            height: 120px;
+        }
+
+        .dpad-btn {
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.5rem;
+            transition: all 0.1s;
+            cursor: pointer;
+            pointer-events: auto;
+            -webkit-touch-callout: none;
+        }
+
+        .dpad-btn:active {
+            background: rgba(255,215,0,0.3);
+            transform: scale(0.95);
+        }
+
+        .dpad-up { grid-column: 2; grid-row: 1; }
+        .dpad-left { grid-column: 1; grid-row: 2; }
+        .dpad-center { grid-column: 2; grid-row: 2; background: rgba(255,255,255,0.1); }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+        .dpad-down { grid-column: 2; grid-row: 3; }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            width: 180px;
+        }
+
+        .action-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.1s;
+            border: 2px solid;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn:active {
+            transform: scale(0.9);
+        }
+
+        .action-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .action-btn:active::after {
+            left: 100%;
+        }
+
+        .btn-punch { 
+            background: linear-gradient(135deg, #FF4444, #CC0000);
+            border-color: #FF8888;
+        }
+        .btn-kick { 
+            background: linear-gradient(135deg, #FF8800, #CC6600);
+            border-color: #FFAA66;
+        }
+        .btn-block { 
+            background: linear-gradient(135deg, #0088FF, #0066CC);
+            border-color: #66AAFF;
+        }
+        .btn-special { 
+            background: linear-gradient(135deg, #AA00FF, #8800CC);
+            border-color: #CC66FF;
+        }
+        .btn-ki { 
+            background: linear-gradient(135deg, #00FF88, #00CC66);
+            border-color: #66FFAA;
+        }
+        .btn-transform { 
+            background: linear-gradient(135deg, #FFD700, #FFAA00);
+            border-color: #FFEE88;
+        }
+
+        .btn-label {
+            font-size: 0.6rem;
+            margin-top: 2px;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.5);
+        }
+
+        /* MENU PRINCIPAL */
+        #main-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0,20,40,0.95) 0%, rgba(0,40,80,0.95) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 4;
+            padding: 20px;
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            color: #FFD700;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px #FFD700, 0 0 40px #FF8C00;
+            animation: titleGlow 2s infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% { text-shadow: 0 0 20px #FFD700, 0 0 30px #FF8C00; }
+            100% { text-shadow: 0 0 30px #FFD700, 0 0 50px #FF8C00, 0 0 60px red; }
+        }
+
+        .game-subtitle {
+            font-size: 1rem;
+            color: #87CEEB;
+            text-align: center;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .menu-btn {
+            padding: 16px 24px;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,140,0,0.2));
+            color: white;
+            border: 2px solid rgba(255,215,0,0.5);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: bold;
+            backdrop-filter: blur(5px);
+        }
+
+        .menu-btn:hover, .menu-btn:active {
+            background: linear-gradient(135deg, #FFD700, #FF8C00);
+            color: #000;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255,215,0,0.5);
+        }
+
+        /* SELEÇÃO DE MODO */
+        #mode-selection {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,10,20,0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+            padding: 20px;
+        }
+
+        .mode-title {
+            color: #FFD700;
+            font-size: 2rem;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .mode-card {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,215,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(5px);
+        }
+
+        .mode-card:active {
+            background: rgba(255,215,0,0.2);
+            border-color: #FFD700;
+            transform: scale(0.98);
+        }
+
+        .mode-icon {
+            font-size: 2.5rem;
+            color: #FFD700;
+            margin-bottom: 10px;
+        }
+
+        .mode-name {
+            font-size: 1.2rem;
+            color: white;
+            margin-bottom: 5px;
+        }
+
+        .mode-desc {
+            color: #CCC;
+            font-size: 0.8rem;
+        }
+
+        /* SELEÇÃO DE PERSONAGEM */
+        #character-selection {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,20,40,0.98);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            z-index: 6;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .char-title {
+            color: #FFD700;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .character-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 20px;
+        }
+
+        .char-card {
+            background: rgba(255,255,255,0.1);
+            border: 3px solid transparent;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(5px);
+        }
+
+        .char-card.selected {
+            border-color: #FFD700;
+            background: rgba(255,215,0,0.1);
+            box-shadow: 0 0 20px rgba(255,215,0,0.3);
+        }
+
+        .char-card:active {
+            transform: scale(0.95);
+        }
+
+        .char-img {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #444, #222);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            color: white;
+            border: 2px solid;
+        }
+
+        .char-name {
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .char-type {
+            color: #CCC;
+            font-size: 0.8rem;
+        }
+
+        .char-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+            font-size: 0.7rem;
+            color: #AAA;
+        }
+
+        /* PAUSE MENU */
+        #pause-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 7;
+        }
+
+        .pause-title {
+            color: #FFD700;
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+        }
+
+        /* ÁREA DE SUPORTE */
+        #admin-section {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #888;
+            font-size: 0.7rem;
+            padding: 10px;
+            background: rgba(0,0,0,0.5);
+            z-index: 8;
+        }
+
+        /* EFEITOS VISUAIS */
+        .damage-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,0,0,0.3);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9;
+            transition: opacity 0.2s;
+        }
+
+        .energy-effect {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,0,0.8) 0%, rgba(255,0,0,0) 70%);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9;
+            transition: opacity 0.3s;
+        }
+
+        /* ANIMAÇÕES */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* RESPONSIVIDADE ESPECÍFICA */
+        @media (max-height: 700px) {
+            .game-title { font-size: 2rem; }
+            .menu-btn { padding: 12px 20px; font-size: 1rem; }
+            .dpad { width: 100px; height: 100px; }
+            .action-btn { width: 50px; height: 50px; font-size: 1rem; }
+        }
+
+        @media (max-width: 400px) {
+            .character-grid { grid-template-columns: 1fr; }
+            .controls-overlay { gap: 10px; }
+        }
+
+        /* ESTILOS PARA ORIENTAÇÃO LANDSCAPE */
+        @media (orientation: landscape) and (max-height: 500px) {
+            #controls-overlay {
+                bottom: 10px;
+                gap: 10px;
+            }
+            .dpad { width: 80px; height: 80px; }
+            .action-btn { width: 45px; height: 45px; font-size: 0.9rem; }
+            .player-hud { top: 5px; padding: 5px; }
+            #round-info { top: 5px; padding: 3px 10px; }
+        }
+
+        /* PREVENIR ZOOM EM IOS */
+        input, textarea, select {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- TELA DE CARREGAMENTO -->
+    <div id="loading-screen">
+        <div class="loading-logo">⚔️</div>
+        <div class="loading-bar-container">
+            <div class="loading-bar" id="loading-bar"></div>
+        </div>
+        <div id="loading-text">Inicializando os 20 Mundos...</div>
+    </div>
+
+    <!-- CONTAINER DO JOGO -->
+    <div id="game-container">
+        <!-- CANVAS DO JOGO -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- HUD DO JOGO -->
+        <div id="game-hud">
+            <!-- Player 1 HUD -->
+            <div class="player-hud" id="player1-hud">
+                <div class="player-name" id="p1-name">EVER</div>
+                <div class="health-container">
+                    <div class="health-bar">
+                        <div class="health-fill" id="p1-health"></div>
+                    </div>
+                    <div class="hud-label">VIDA</div>
+                </div>
+                <div class="ki-container">
+                    <div class="ki-bar">
+                        <div class="ki-fill" id="p1-ki"></div>
+                    </div>
+                    <div class="hud-label">KI</div>
+                </div>
+            </div>
+
+            <!-- Player 2 HUD -->
+            <div class="player-hud" id="player2-hud">
+                <div class="player-name" id="p2-name">SILVER</div>
+                <div class="health-container">
+                    <div class="health-bar">
+                        <div class="health-fill" id="p2-health"></div>
+                    </div>
+                    <div class="hud-label">VIDA</div>
+                </div>
+                <div class="ki-container">
+                    <div class="ki-bar">
+                        <div class="ki-fill" id="p2-ki"></div>
+                    </div>
+                    <div class="hud-label">KI</div>
+                </div>
+            </div>
+
+            <!-- Informações de Round -->
+            <div id="round-info">
+                <div id="round-text">ROUND 1</div>
+                <div id="timer">99</div>
+            </div>
+
+            <!-- Combo Display -->
+            <div id="combo-display">COMBO!</div>
+
+            <!-- Efeitos Visuais -->
+            <div class="damage-effect" id="damage-effect"></div>
+            <div class="energy-effect" id="energy-effect"></div>
+        </div>
+
+        <!-- CONTROLES FLUTUANTES -->
+        <div id="controls-overlay">
+            <div class="control-group">
+                <div class="dpad">
+                    <div class="dpad-btn dpad-up">↑</div>
+                    <div class="dpad-btn dpad-left">←</div>
+                    <div class="dpad-btn dpad-center"></div>
+                    <div class="dpad-btn dpad-right">→</div>
+                    <div class="dpad-btn dpad-down">↓</div>
+                </div>
+                <div style="color: white; font-size: 0.7rem; margin-top: 5px;">MOVIMENTO</div>
+            </div>
+
+            <div class="control-group">
+                <div class="action-buttons">
+                    <div class="action-btn btn-punch" data-action="punch">
+                        👊
+                        <div class="btn-label">SOCAR</div>
+                    </div>
+                    <div class="action-btn btn-kick" data-action="kick">
+                        🦶
+                        <div class="btn-label">CHUTAR</div>
+                    </div>
+                    <div class="action-btn btn-block" data-action="block">
+                        🛡️
+                        <div class="btn-label">DEFENDER</div>
+                    </div>
+                    <div class="action-btn btn-special" data-action="special">
+                        💥
+                        <div class="btn-label">ESPECIAL</div>
+                    </div>
+                    <div class="action-btn btn-ki" data-action="ki">
+                        ✨
+                        <div class="btn-label">KI</div>
+                    </div>
+                    <div class="action-btn btn-transform" data-action="transform">
+                        ⚡
+                        <div class="btn-label">TRANSFORMAR</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENU PRINCIPAL -->
+        <div id="main-menu">
+            <div class="game-title">DOIS GUERREIROS ALADOS</div>
+            <div class="game-subtitle">A Batalha das Almas Gêmeas</div>
+            
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="showModeSelection()">🎮 INICIAR BATALHA</button>
+                <button class="menu-btn" onclick="showCharacterSelection()">👥 PERSONAGENS</button>
+                <button class="menu-btn" onclick="toggleAudio()">🎵 SOM: LIGADO</button>
+                <button class="menu-btn" onclick="showControlsHelp()">🎮 CONTROLES</button>
+            </div>
+
+            <div id="admin-section">
+                <p>SUPORTE: Dayvisson Silva de Oliveira | +55 34 99191-5258 | Uberlândia-MG</p>
+            </div>
+        </div>
+
+        <!-- SELEÇÃO DE MODO -->
+        <div id="mode-selection">
+            <div class="mode-title">SELECIONE O MODO</div>
+            <div class="mode-grid">
+                <div class="mode-card" onclick="startVersusMode()">
+                    <div class="mode-icon">👤</div>
+                    <div class="mode-name">1 vs CPU</div>
+                    <div class="mode-desc">Batalhe contra a máquina</div>
+                </div>
+                <div class="mode-card" onclick="startPVPMode()">
+                    <div class="mode-icon">👥</div>
+                    <div class="mode-name">1 vs 1</div>
+                    <div class="mode-desc">Dois jogadores no mesmo dispositivo</div>
+                </div>
+                <div class="mode-card" onclick="startArcadeMode()">
+                    <div class="mode-icon">🎯</div>
+                    <div class="mode-name">ARCADE</div>
+                    <div class="mode-desc">Supervivencia contra ondas</div>
+                </div>
+                <div class="mode-card" onclick="backToMenu()">
+                    <div class="mode-icon">↩️</div>
+                    <div class="mode-name">VOLTAR</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SELEÇÃO DE PERSONAGEM -->
+        <div id="character-selection">
+            <div class="char-title">ESCOLHA SEU GUERREIRO</div>
+            <div class="character-grid" id="character-grid">
+                <!-- Personagens serão inseridos via JavaScript -->
+            </div>
+            <button class="menu-btn" onclick="backToMenu()" style="width: 200px;">VOLTAR</button>
+        </div>
+
+        <!-- MENU DE PAUSA -->
+        <div id="pause-menu">
+            <div class="pause-title">JOGO PAUSADO</div>
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="resumeGame()">CONTINUAR</button>
+                <button class="menu-btn" onclick="backToMenu()">MENU PRINCIPAL</button>
+                <button class="menu-btn" onclick="toggleAudio()">TOGGLE ÁUDIO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÁUDIOS DO JOGO -->
+    <audio id="bg-music" loop>
+        <source src="https://assets.mixkit.co/music/preview/mixkit-game-show-suspense-waiting-667.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="punch-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-boxing-punch-2051.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="kick-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-martial-arts-fast-kick-2146.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="energy-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-magic-sparkle-sound-309.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="transform-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-explosion-2759.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="damage-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-retro-game-emergency-alarm-1000.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="victory-sound">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // ==================== CONFIGURAÇÃO DO JOGO ====================
+        const CONFIG = {
+            CANVAS_WIDTH: 375,
+            CANVAS_HEIGHT: 667,
+            GRAVITY: 0.5,
+            FRICTION: 0.9,
+            PLAYER_SPEED: 5,
+            JUMP_FORCE: -12,
+            GROUND_LEVEL: 500,
+            MAX_KI: 100,
+            KI_REGEN: 0.2,
+            COMBO_TIMEOUT: 1000,
+            ROUND_TIME: 99
+        };
+
+        // ==================== VARIÁVEIS GLOBAIS ====================
+        let canvas, ctx;
+        let gameState = 'menu'; // menu, characterSelect, playing, paused, gameOver
+        let currentMode = 'vsCPU'; // vsCPU, pvp, arcade
+        let selectedCharacter = null;
+        let player1, player2;
+        let roundTime = CONFIG.ROUND_TIME;
+        let roundTimer;
+        let currentRound = 1;
+        let maxRounds = 3;
+        let comboTimeout;
+        let audioEnabled = true;
+        let gameAudio = {};
+        let lastTime = 0;
+        let backgroundY = 0;
+        let particles = [];
+        let cpuThinking = false;
+        let cpuActionTimeout;
+
+        // ==================== SISTEMA DE CARREGAMENTO ====================
+        const loadingStages = [
+            "Carregando universo espiritual...",
+            "Inicializando os 20 Mundos...",
+            "Convocando os Guerreiros Alados...",
+            "Preparando batalha dimensional...",
+            "Ativando poderes ancestrais...",
+            "Sincronizando almas gêmeas...",
+            "Carregando magias especiais...",
+            "Estabilizando portal dimensional...",
+            "Preparando efeitos especiais...",
+            "Tudo pronto para a batalha!"
+        ];
+
+        function updateLoading(progress) {
+            const loadingBar = document.getElementById('loading-bar');
+            const loadingText = document.getElementById('loading-text');
+            
+            loadingBar.style.width = `${progress}%`;
+            
+            const stage = Math.floor(progress / 10);
+            if (stage < loadingStages.length) {
+                loadingText.textContent = loadingStages[stage];
+            }
+        }
+
+        async function loadGameAssets() {
+            for (let i = 0; i <= 100; i++) {
+                updateLoading(i);
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            
+            // Carregar áudios
+            loadAudio();
+            
+            // Inicializar jogo
+            setTimeout(() => {
+                document.getElementById('loading-screen').style.display = 'none';
+                document.getElementById('game-container').style.display = 'block';
+                initializeGame();
+            }, 500);
+        }
+
+        // ==================== SISTEMA DE ÁUDIO ====================
+        function loadAudio() {
+            gameAudio = {
+                bgMusic: document.getElementById('bg-music'),
+                punch: document.getElementById('punch-sound'),
+                kick: document.getElementById('kick-sound'),
+                energy: document.getElementById('energy-sound'),
+                transform: document.getElementById('transform-sound'),
+                damage: document.getElementById('damage-sound'),
+                victory: document.getElementById('victory-sound')
+            };
+            
+            // Configurar volume
+            Object.values(gameAudio).forEach(audio => {
+                audio.volume = 0.5;
+            });
+            
+            // Iniciar música de fundo
+            gameAudio.bgMusic.loop = true;
+            if (audioEnabled) {
+                gameAudio.bgMusic.play().catch(e => console.log("Áudio precisa de interação do usuário"));
+            }
+        }
+
+        function playSound(soundName) {
+            if (!audioEnabled || !gameAudio[soundName]) return;
+            
+            try {
+                gameAudio[soundName].currentTime = 0;
+                gameAudio[soundName].play();
+            } catch (e) {
+                console.log("Erro ao tocar som:", e);
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.querySelector('.menu-btn:nth-child(3)');
+            btn.textContent = audioEnabled ? '🎵 SOM: LIGADO' : '🎵 SOM: DESLIGADO';
+            
+            if (audioEnabled) {
+                gameAudio.bgMusic.play().catch(() => {});
+            } else {
+                gameAudio.bgMusic.pause();
+            }
+        }
+
+        // ==================== SISTEMA DE PERSONAGENS ====================
+        class Character {
+            constructor(name, type, color, specialAbility) {
+                this.name = name;
+                this.type = type;
+                this.color = color;
+                this.specialAbility = specialAbility;
+                
+                this.x = type === 'player' ? 100 : 275;
+                this.y = CONFIG.GROUND_LEVEL;
+                this.width = 40;
+                this.height = 80;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.isJumping = false;
+                this.facing = type === 'player' ? 'right' : 'left';
+                this.health = 100;
+                this.ki = CONFIG.MAX_KI;
+                this.isBlocking = false;
+                this.isAttacking = false;
+                this.attackType = null;
+                this.attackTimer = 0;
+                this.combo = 0;
+                this.lastHitTime = 0;
+                this.specialActive = false;
+                this.specialTimer = 0;
+                this.isTransformed = false;
+                this.transformTimer = 0;
+                
+                // Estatísticas
+                this.stats = {
+                    strength: this.getBaseStrength(),
+                    speed: this.getBaseSpeed(),
+                    defense: this.getBaseDefense(),
+                    kiPower: this.getBaseKiPower()
+                };
+            }
+
+            getBaseStrength() {
+                const strengths = {
+                    'ever': 85, 'silver': 80, 'ancient': 75, 'hamaya': 70,
+                    'enbraim': 90, 'meyanga': 65, 'satanity': 95, 'guardian': 88
+                };
+                return strengths[this.type] || 75;
+            }
+
+            getBaseSpeed() {
+                const speeds = {
+                    'ever': 90, 'silver': 95, 'ancient': 70, 'hamaya': 85,
+                    'enbraim': 80, 'meyanga': 90, 'satanity': 85, 'guardian': 75
+                };
+                return speeds[this.type] || 80;
+            }
+
+            getBaseDefense() {
+                const defenses = {
+                    'ever': 75, 'silver': 80, 'ancient': 85, 'hamaya': 75,
+                    'enbraim': 85, 'meyanga': 65, 'satanity': 90, 'guardian': 95
+                };
+                return defenses[this.type] || 75;
+            }
+
+            getBaseKiPower() {
+                const kiPowers = {
+                    'ever': 95, 'silver': 90, 'ancient': 100, 'hamaya': 85,
+                    'enbraim': 90, 'meyanga': 80, 'satanity': 100, 'guardian': 98
+                };
+                return kiPowers[this.type] || 85;
+            }
+
+            update(deltaTime) {
+                // Aplicar gravidade
+                this.velocityY += CONFIG.GRAVITY;
+                
+                // Atualizar posição
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                
+                // Limitar ao chão
+                if (this.y > CONFIG.GROUND_LEVEL) {
+                    this.y = CONFIG.GROUND_LEVEL;
+                    this.velocityY = 0;
+                    this.isJumping = false;
+                }
+                
+                // Limitar às bordas
+                this.x = Math.max(20, Math.min(CONFIG.CANVAS_WIDTH - this.width - 20, this.x));
+                
+                // Aplicar fricção
+                this.velocityX *= CONFIG.FRICTION;
+                if (Math.abs(this.velocityX) < 0.1) this.velocityX = 0;
+                
+                // Regenerar KI
+                if (!this.isAttacking && !this.isBlocking) {
+                    this.ki = Math.min(CONFIG.MAX_KI, this.ki + CONFIG.KI_REGEN);
+                }
+                
+                // Atualizar temporizadores
+                if (this.isAttacking) {
+                    this.attackTimer -= deltaTime;
+                    if (this.attackTimer <= 0) {
+                        this.isAttacking = false;
+                        this.attackType = null;
+                    }
+                }
+                
+                if (this.specialActive) {
+                    this.specialTimer -= deltaTime;
+                    if (this.specialTimer <= 0) {
+                        this.specialActive = false;
+                    }
+                }
+                
+                if (this.isTransformed) {
+                    this.transformTimer -= deltaTime;
+                    if (this.transformTimer <= 0) {
+                        this.isTransformed = false;
+                    }
+                }
+                
+                // Resetar combo se passar muito tempo
+                if (Date.now() - this.lastHitTime > CONFIG.COMBO_TIMEOUT) {
+                    this.combo = 0;
+                }
+            }
+
+            move(direction) {
+                if (this.isAttacking) return;
+                
+                const speedMultiplier = this.isTransformed ? 1.5 : 1;
+                const speed = (CONFIG.PLAYER_SPEED * this.stats.speed / 100) * speedMultiplier;
+                
+                switch(direction) {
+                    case 'left':
+                        this.velocityX = -speed;
+                        this.facing = 'left';
+                        break;
+                    case 'right':
+                        this.velocityX = speed;
+                        this.facing = 'right';
+                        break;
+                    case 'up':
+                        if (!this.isJumping) {
+                            this.velocityY = CONFIG.JUMP_FORCE;
+                            this.isJumping = true;
+                            createParticles(this.x + this.width/2, this.y + this.height, 5, '#FFFF00');
+                        }
+                        break;
+                }
+            }
+
+            attack(type) {
+                if (this.isAttacking) return;
+                
+                this.isAttacking = true;
+                this.attackType = type;
+                this.attackTimer = 300; // 300ms de duração do ataque
+                
+                // Criar efeitos visuais
+                const attackX = this.facing === 'right' ? this.x + this.width : this.x;
+                const attackY = this.y + this.height/2;
+                
+                switch(type) {
+                    case 'punch':
+                        createParticles(attackX, attackY, 3, '#FF4444');
+                        playSound('punch');
+                        break;
+                    case 'kick':
+                        createParticles(attackX, attackY, 5, '#FF8800');
+                        playSound('kick');
+                        break;
+                    case 'special':
+                        if (this.ki >= 30) {
+                            this.ki -= 30;
+                            this.specialActive = true;
+                            this.specialTimer = 2000; // 2 segundos
+                            createEnergyWave(attackX, attackY, this.facing, this.color);
+                            playSound('energy');
+                        }
+                        break;
+                }
+            }
+
+            block() {
+                this.isBlocking = true;
+                setTimeout(() => {
+                    this.isBlocking = false;
+                }, 500);
+            }
+
+            transform() {
+                if (this.ki >= 50 && !this.isTransformed) {
+                    this.ki -= 50;
+                    this.isTransformed = true;
+                    this.transformTimer = 10000; // 10 segundos
+                    playSound('transform');
+                    
+                    // Efeito visual de transformação
+                    for (let i = 0; i < 20; i++) {
+                        createParticles(this.x + this.width/2, this.y + this.height/2, 8, '#FFD700');
+                    }
+                }
+            }
+
+            takeDamage(damage, attacker) {
+                if (this.isBlocking) {
+                    damage *= 0.3; // Reduz dano se estiver bloqueando
+                    createParticles(this.x + this.width/2, this.y + this.height/2, 3, '#0088FF');
+                } else {
+                    // Efeito de dano
+                    showDamageEffect();
+                    playSound('damage');
+                    
+                    // Aplicar shake na tela
+                    document.getElementById('game-hud').style.animation = 'shake 0.2s';
+                    setTimeout(() => {
+                        document.getElementById('game-hud').style.animation = '';
+                    }, 200);
+                }
+                
+                this.health = Math.max(0, this.health - damage);
+                
+                // Atualizar combo
+                if (attacker) {
+                    attacker.combo++;
+                    attacker.lastHitTime = Date.now();
+                    
+                    // Mostrar combo se for maior que 2
+                    if (attacker.combo >= 3) {
+                        showCombo(attacker.combo);
+                    }
+                }
+                
+                // Criar partículas de dano
+                createParticles(this.x + this.width/2, this.y + this.height/2, 5, '#FF0000');
+            }
+
+            draw() {
+                // Corpo do personagem
+                ctx.save();
+                
+                // Efeito de transformação
+                if (this.isTransformed) {
+                    ctx.shadowColor = '#FFD700';
+                    ctx.shadowBlur = 20;
+                }
+                
+                // Posicionar
+                ctx.translate(this.x, this.y);
+                
+                if (this.facing === 'left') {
+                    ctx.scale(-1, 1);
+                    ctx.translate(-this.width, 0);
+                }
+                
+                // Desenhar corpo
+                ctx.fillStyle = this.isTransformed ? '#FFD700' : this.color;
+                ctx.fillRect(0, 0, this.width, this.height);
+                
+                // Desenhar cabeça
+                ctx.fillStyle = this.isTransformed ? '#FFAA00' : '#FFCCAA';
+                ctx.beginPath();
+                ctx.arc(this.width/2, -15, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Desenhar olhos
+                ctx.fillStyle = this.type === 'ever' ? '#FF9900' : '#00AAFF';
+                ctx.beginPath();
+                ctx.arc(this.width/2 + 5, -20, 5, 0, Math.PI * 2);
+                ctx.arc(this.width/2 - 5, -20, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Desenhar aura se especial ativo
+                if (this.specialActive) {
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(this.width/2, this.height/2, 60, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Desenhar efeito de ataque
+                if (this.isAttacking) {
+                    ctx.fillStyle = this.attackType === 'punch' ? '#FF4444' : '#FF8800';
+                    const attackX = this.facing === 'right' ? this.width : -20;
+                    ctx.fillRect(attackX, this.height/2 - 10, 30, 20);
+                }
+                
+                ctx.restore();
+                
+                // Desenhar barra de KI acima do personagem
+                const kiWidth = 40;
+                const kiHeight = 5;
+                const kiX = this.x + this.width/2 - kiWidth/2;
+                const kiY = this.y - 20;
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(kiX, kiY, kiWidth, kiHeight);
+                
+                ctx.fillStyle = '#00AAFF';
+                ctx.fillRect(kiX, kiY, kiWidth * (this.ki / CONFIG.MAX_KI), kiHeight);
+                
+                // Desenhar nome se for CPU
+                if (this.type !== 'player') {
+                    ctx.fillStyle = 'white';
+                    ctx.font = '10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(this.name, this.x + this.width/2, this.y - 30);
+                }
+            }
+
+            getAttackDamage() {
+                let damage = this.stats.strength / 10;
+                
+                if (this.isTransformed) damage *= 1.5;
+                if (this.specialActive) damage *= 1.3;
+                
+                return damage;
+            }
+
+            getAttackRange() {
+                return this.isAttacking ? 50 : 0;
+            }
+        }
+
+        // ==================== SISTEMA DE PARTÍCULAS ====================
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 5 + 2;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.color = color;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.05 + 0.02;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= this.decay;
+                this.size *= 0.95;
+            }
+
+            draw() {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            isDead() {
+                return this.life <= 0 || this.size <= 0.5;
+            }
+        }
+
+        function createParticles(x, y, count, color) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function createEnergyWave(x, y, direction, color) {
+            for (let i = 0; i < 30; i++) {
+                const particle = new Particle(x, y, color);
+                particle.speedX = (direction === 'right' ? 1 : -1) * (Math.random() * 3 + 2);
+                particle.speedY = Math.random() * 4 - 2;
+                particle.size = Math.random() * 8 + 4;
+                particles.push(particle);
+            }
+        }
+
+        // ==================== SISTEMA DE CENÁRIO ====================
+        function drawBackground() {
+            // Fundo gradiente
+            const gradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
+            gradient.addColorStop(0, '#000033');
+            gradient.addColorStop(0.5, '#001144');
+            gradient.addColorStop(1, '#000022');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+            
+            // Estrelas
+            ctx.fillStyle = 'white';
+            for (let i = 0; i < 100; i++) {
+                const x = (i * 37) % CONFIG.CANVAS_WIDTH;
+                const y = (i * 23 + backgroundY) % CONFIG.CANVAS_HEIGHT;
+                const size = Math.sin(Date.now() * 0.001 + i) * 0.5 + 1;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Planeta grande
+            ctx.fillStyle = 'rgba(100, 100, 255, 0.1)';
+            ctx.beginPath();
+            ctx.arc(CONFIG.CANVAS_WIDTH * 0.8, CONFIG.CANVAS_HEIGHT * 0.3, 80, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Chão
+            ctx.fillStyle = 'rgba(50, 50, 50, 0.8)';
+            ctx.fillRect(0, CONFIG.GROUND_LEVEL + 40, CONFIG.CANVAS_WIDTH, 100);
+            
+            // Linha central
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 5]);
+            ctx.beginPath();
+            ctx.moveTo(CONFIG.CANVAS_WIDTH/2, CONFIG.GROUND_LEVEL - 100);
+            ctx.lineTo(CONFIG.CANVAS_WIDTH/2, CONFIG.GROUND_LEVEL + 40);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Efeito de profundidade
+            backgroundY += 0.1;
+        }
+
+        // ==================== SISTEMA DE COLISÃO ====================
+        function checkCollisions() {
+            if (!player1 || !player2) return;
+            
+            // Verificar se estão próximos o suficiente para atacar
+            const distance = Math.abs(player1.x - player2.x);
+            const attackRange = 60;
+            
+            if (distance < attackRange) {
+                // Player 1 atacando Player 2
+                if (player1.isAttacking && player1.facing === (player1.x < player2.x ? 'right' : 'left')) {
+                    if (!player2.isAttacking || Math.random() > 0.5) {
+                        const damage = player1.getAttackDamage();
+                        player2.takeDamage(damage, player1);
+                    }
+                }
+                
+                // Player 2 atacando Player 1
+                if (player2.isAttacking && player2.facing === (player2.x < player1.x ? 'right' : 'left')) {
+                    if (!player1.isAttacking || Math.random() > 0.5) {
+                        const damage = player2.getAttackDamage();
+                        player1.takeDamage(damage, player2);
+                    }
+                }
+            }
+        }
+
+        // ==================== IA DO CPU ====================
+        class CPUController {
+            constructor(character, target) {
+                this.character = character;
+                this.target = target;
+                this.actionCooldown = 0;
+                this.difficulty = 0.7; // 0-1, onde 1 é mais difícil
+            }
+
+            update(deltaTime) {
+                if (this.actionCooldown > 0) {
+                    this.actionCooldown -= deltaTime;
+                    return;
+                }
+
+                const distance = Math.abs(this.character.x - this.target.x);
+                const direction = this.target.x > this.character.x ? 'right' : 'left';
+                
+                // Lógica de decisão baseada na distância
+                if (distance > 150) {
+                    // Mover em direção ao alvo
+                    this.character.move(direction);
+                    
+                    // Chance de pular
+                    if (Math.random() < 0.01) {
+                        this.character.move('up');
+                    }
+                } else if (distance > 80) {
+                    // Distância média - decidir aleatoriamente
+                    const actions = ['move', 'attack', 'block', 'special'];
+                    const action = actions[Math.floor(Math.random() * actions.length)];
+                    
+                    switch(action) {
+                        case 'move':
+                            this.character.move(direction);
+                            break;
+                        case 'attack':
+                            this.character.attack(Math.random() > 0.5 ? 'punch' : 'kick');
+                            break;
+                        case 'block':
+                            if (this.target.isAttacking) {
+                                this.character.block();
+                            }
+                            break;
+                        case 'special':
+                            if (this.character.ki >= 30 && Math.random() < 0.3) {
+                                this.character.attack('special');
+                            }
+                            break;
+                    }
+                } else {
+                    // Distância próxima - atacar ou defender
+                    if (this.target.isAttacking && Math.random() < 0.7) {
+                        this.character.block();
+                    } else {
+                        const attackTypes = ['punch', 'kick'];
+                        if (this.character.ki >= 30 && Math.random() < 0.4) {
+                            this.character.attack('special');
+                        } else {
+                            this.character.attack(attackTypes[Math.floor(Math.random() * attackTypes.length)]);
+                        }
+                    }
+                }
+                
+                // Virar na direção do alvo
+                this.character.facing = direction;
+                
+                // Transformar se tiver KI suficiente
+                if (this.character.ki >= 50 && !this.character.isTransformed && Math.random() < 0.1) {
+                    this.character.transform();
+                }
+                
+                // Resetar cooldown
+                this.actionCooldown = Math.random() * 500 + 300;
+            }
+        }
+
+        // ==================== INTERFACE DO USUÁRIO ====================
+        function showCombo(count) {
+            const comboDisplay = document.getElementById('combo-display');
+            comboDisplay.textContent = `${count}x COMBO!`;
+            comboDisplay.style.opacity = '1';
+            comboDisplay.style.transform = 'translate(-50%, -50%) scale(1.2)';
+            
+            setTimeout(() => {
+                comboDisplay.style.opacity = '0';
+                comboDisplay.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 1000);
+        }
+
+        function showDamageEffect() {
+            const effect = document.getElementById('damage-effect');
+            effect.style.opacity = '0.5';
+            
+            setTimeout(() => {
+                effect.style.opacity = '0';
+            }, 200);
+        }
+
+        function updateHUD() {
+            if (player1) {
+                document.getElementById('p1-health').style.width = `${player1.health}%`;
+                document.getElementById('p1-ki').style.width = `${player1.ki}%`;
+                document.getElementById('p1-name').textContent = player1.name;
+            }
+            
+            if (player2) {
+                document.getElementById('p2-health').style.width = `${player2.health}%`;
+                document.getElementById('p2-ki').style.width = `${player2.ki}%`;
+                document.getElementById('p2-name').textContent = player2.name;
+            }
+            
+            document.getElementById('timer').textContent = Math.ceil(roundTime);
+            document.getElementById('round-text').textContent = `ROUND ${currentRound}`;
+        }
+
+        // ==================== CONTROLES ====================
+        function setupControls() {
+            // Controles de teclado para debug
+            window.addEventListener('keydown', (e) => {
+                if (!player1) return;
+                
+                switch(e.key.toLowerCase()) {
+                    case 'arrowleft': player1.move('left'); break;
+                    case 'arrowright': player1.move('right'); break;
+                    case 'arrowup': player1.move('up'); break;
+                    case 'a': player1.attack('punch'); break;
+                    case 's': player1.attack('kick'); break;
+                    case 'd': player1.block(); break;
+                    case 'f': player1.attack('special'); break;
+                    case 'g': player1.transform(); break;
+                    case 'escape': togglePause(); break;
+                }
+            });
+
+            // Controles touch
+            const dpadButtons = document.querySelectorAll('.dpad-btn');
+            dpadButtons.forEach(btn => {
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    const direction = btn.classList[1].replace('dpad-', '');
+                    if (direction !== 'center' && player1) {
+                        player1.move(direction);
+                    }
+                });
+                
+                btn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    const direction = btn.classList[1].replace('dpad-', '');
+                    if (direction !== 'center' && player1) {
+                        player1.move(direction);
+                    }
+                });
+            });
+
+            const actionButtons = document.querySelectorAll('.action-btn');
+            actionButtons.forEach(btn => {
+                const action = btn.getAttribute('data-action');
+                
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (!player1) return;
+                    
+                    switch(action) {
+                        case 'punch': player1.attack('punch'); break;
+                        case 'kick': player1.attack('kick'); break;
+                        case 'block': player1.block(); break;
+                        case 'special': player1.attack('special'); break;
+                        case 'ki': 
+                            // Aqui poderia ser um ataque de KI diferente
+                            player1.attack('special');
+                            break;
+                        case 'transform': player1.transform(); break;
+                    }
+                });
+                
+                btn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    if (!player1) return;
+                    
+                    switch(action) {
+                        case 'punch': player1.attack('punch'); break;
+                        case 'kick': player1.attack('kick'); break;
+                        case 'block': player1.block(); break;
+                        case 'special': player1.attack('special'); break;
+                        case 'ki': player1.attack('special'); break;
+                        case 'transform': player1.transform(); break;
+                    }
+                });
+            });
+        }
+
+        // ==================== GERENCIAMENTO DO JOGO ====================
+        function startRound() {
+            roundTime = CONFIG.ROUND_TIME;
+            clearInterval(roundTimer);
+            
+            roundTimer = setInterval(() => {
+                roundTime -= 1;
+                if (roundTime <= 0) {
+                    endRound('time');
+                }
+            }, 1000);
+        }
+
+        function endRound(reason) {
+            clearInterval(roundTimer);
+            
+            let winner = null;
+            if (player1.health > player2.health) {
+                winner = player1;
+            } else if (player2.health > player1.health) {
+                winner = player2;
+            }
+            
+            setTimeout(() => {
+                if (winner) {
+                    alert(`${winner.name} venceu o round ${currentRound}!`);
+                    currentRound++;
+                    
+                    if (currentRound <= maxRounds) {
+                        resetCharacters();
+                        startRound();
+                    } else {
+                        endGame(winner);
+                    }
+                } else {
+                    // Empate - reiniciar round
+                    resetCharacters();
+                    startRound();
+                }
+            }, 1000);
+        }
+
+        function endGame(winner) {
+            gameState = 'gameOver';
+            playSound('victory');
+            
+            setTimeout(() => {
+                alert(`${winner.name} é o grande vencedor!\n\nRetornando ao menu...`);
+                backToMenu();
+            }, 2000);
+        }
+
+        function resetCharacters() {
+            if (player1) {
+                player1.x = 100;
+                player1.y = CONFIG.GROUND_LEVEL;
+                player1.health = 100;
+                player1.ki = CONFIG.MAX_KI;
+            }
+            
+            if (player2) {
+                player2.x = 275;
+                player2.y = CONFIG.GROUND_LEVEL;
+                player2.health = 100;
+                player2.ki = CONFIG.MAX_KI;
+            }
+        }
+
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                document.getElementById('pause-menu').style.display = 'flex';
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('pause-menu').style.display = 'none';
+            }
+        }
+
+        function resumeGame() {
+            gameState = 'playing';
+            document.getElementById('pause-menu').style.display = 'none';
+        }
+
+        // ==================== FLUXO DO JOGO ====================
+        function showModeSelection() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('mode-selection').style.display = 'flex';
+        }
+
+        function showCharacterSelection() {
+            // Criar lista de personagens
+            const characters = [
+                { id: 'ever', name: 'EVER NEGGUER', type: 'ever', color: '#FF4444', icon: '👨‍🚒', desc: 'Sonha em ser bombeiro' },
+                { id: 'silver', name: 'SILVER NEGGUER', type: 'silver', color: '#4444FF', icon: '🦸', desc: 'Irmão gêmeo protetor' },
+                { id: 'ancient', name: 'ANCIÃO MISTERIOSO', type: 'ancient', color: '#888888', icon: '👴', desc: 'Mensageiro dos céus' },
+                { id: 'hamaya', name: 'HAMAYA LINDYWAM', type: 'hamaya', color: '#FF88CC', icon: '👸', desc: 'Mãe divina' },
+                { id: 'enbraim', name: 'ENBRAIM LINDYWAM', type: 'enbraim', color: '#44FF44', icon: '🤴', desc: 'Pai guerreiro' },
+                { id: 'meyanga', name: 'MEYANGA', type: 'meyanga', color: '#FF8844', icon: '👹', desc: 'Segunda esposa' },
+                { id: 'satanity', name: 'SATANITY MORROCO', type: 'satanity', color: '#FF44FF', icon: '😈', desc: 'Inimigo poderoso' },
+                { id: 'guardian', name: 'GUARDIÃO 1000 ELOs', type: 'guardian', color: '#FFFF44', icon: '👁️', desc: 'Titular dimensional' }
+            ];
+            
+            const grid = document.getElementById('character-grid');
+            grid.innerHTML = '';
+            
+            characters.forEach(char => {
+                const card = document.createElement('div');
+                card.className = 'char-card';
+                card.innerHTML = `
+                    <div class="char-img" style="border-color: ${char.color}; background: ${char.color}22;">
+                        ${char.icon}
+                    </div>
+                    <div class="char-name">${char.name}</div>
+                    <div class="char-type">${char.desc}</div>
+                    <div class="char-stats">
+                        <div>💪 ${char.id === 'ever' ? 85 : char.id === 'silver' ? 80 : 75}</div>
+                        <div>⚡ ${char.id === 'ever' ? 95 : char.id === 'silver' ? 90 : 85}</div>
+                    </div>
+                `;
+                
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    selectedCharacter = char;
+                    
+                    setTimeout(() => {
+                        startVersusMode();
+                    }, 500);
+                });
+                
+                grid.appendChild(card);
+            });
+            
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('character-selection').style.display = 'flex';
+        }
+
+        function startVersusMode() {
+            currentMode = 'vsCPU';
+            
+            // Usar personagem selecionado ou padrão
+            const selected = selectedCharacter || { 
+                id: 'ever', 
+                name: 'EVER NEGGUER', 
+                type: 'ever', 
+                color: '#FF4444' 
+            };
+            
+            player1 = new Character(selected.name, 'player', selected.color, selected.type);
+            player2 = new Character('SILVER NEGGUER', 'silver', '#4444FF', 'silver');
+            
+            startGame();
+        }
+
+        function startPVPMode() {
+            currentMode = 'pvp';
+            player1 = new Character('EVER NEGGUER', 'player', '#FF4444', 'ever');
+            player2 = new Character('SILVER NEGGUER', 'player2', '#4444FF', 'silver');
+            
+            startGame();
+        }
+
+        function startArcadeMode() {
+            currentMode = 'arcade';
+            player1 = new Character('EVER NEGGUER', 'player', '#FF4444', 'ever');
+            // Em modo arcade, inimigos seriam gerados em waves
+            alert('Modo Arcade em desenvolvimento!');
+            backToMenu();
+        }
+
+        function startGame() {
+            gameState = 'playing';
+            currentRound = 1;
+            
+            // Esconder menus
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('mode-selection').style.display = 'none';
+            document.getElementById('character-selection').style.display = 'none';
+            document.getElementById('pause-menu').style.display = 'none';
+            
+            // Mostrar HUD
+            document.getElementById('game-hud').style.display = 'block';
+            
+            // Iniciar round
+            startRound();
+            
+            // Inicializar IA se for vsCPU
+            if (currentMode === 'vsCPU') {
+                cpuController = new CPUController(player2, player1);
+            }
+        }
+
+        function backToMenu() {
+            gameState = 'menu';
+            clearInterval(roundTimer);
+            
+            // Resetar tudo
+            player1 = null;
+            player2 = null;
+            particles = [];
+            currentRound = 1;
+            roundTime = CONFIG.ROUND_TIME;
+            
+            // Mostrar menu
+            document.getElementById('main-menu').style.display = 'flex';
+            document.getElementById('mode-selection').style.display = 'none';
+            document.getElementById('character-selection').style.display = 'none';
+            document.getElementById('pause-menu').style.display = 'none';
+            document.getElementById('game-hud').style.display = 'none';
+        }
+
+        function showControlsHelp() {
+            alert(`🎮 CONTROLES DO JOGO 🎮
+
+👉 MOVIMENTO:
+• Setas do D-Pad para mover
+• Botão ↑ para pular
+
+👉 ATAQUES:
+• 👊 SOCAR: Ataque rápido
+• 🦶 CHUTAR: Ataque forte
+• 💥 ESPECIAL: Consome 30 KI
+• ✨ KI: Ataque carregado
+
+👉 DEFESA:
+• 🛡️ DEFENDER: Reduz dano
+
+👉 TRANSFORMAÇÃO:
+• ⚡ TRANSFORMAR: Consome 50 KI
+  Aumenta poder por 10s!
+
+👉 SISTEMA:
+• Combos aumentam dano
+• KI regenera automaticamente
+• Transforme-se para vantagem
+
+BOA SORTE, GUERREIRO! 🏆`);
+        }
+
+        // ==================== LOOP PRINCIPAL ====================
+        function gameLoop(currentTime = 0) {
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+            
+            // Limpar canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (gameState === 'playing') {
+                // Desenhar cenário
+                drawBackground();
+                
+                // Atualizar partículas
+                particles.forEach((particle, index) => {
+                    particle.update();
+                    particle.draw();
+                    
+                    if (particle.isDead()) {
+                        particles.splice(index, 1);
+                    }
+                });
+                
+                // Atualizar jogadores
+                if (player1) {
+                    player1.update(deltaTime);
+                    player1.draw();
+                }
+                
+                if (player2) {
+                    player2.update(deltaTime);
+                    player2.draw();
+                    
+                    // Controlar CPU se for vsCPU
+                    if (currentMode === 'vsCPU' && cpuController) {
+                        cpuController.update(deltaTime);
+                    }
+                }
+                
+                // Verificar colisões
+                checkCollisions();
+                
+                // Atualizar HUD
+                updateHUD();
+                
+                // Verificar vitória
+                if (player1 && player1.health <= 0) {
+                    endRound('ko');
+                } else if (player2 && player2.health <= 0) {
+                    endRound('ko');
+                }
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        function initializeGame() {
+            // Configurar canvas
+            canvas = document.getElementById('game-canvas');
+            ctx = canvas.getContext('2d');
+            
+            // Ajustar tamanho para formato mobile (iPhone 6/7/8)
+            canvas.width = CONFIG.CANVAS_WIDTH;
+            canvas.height = CONFIG.CANVAS_HEIGHT;
+            
+            // Configurar controles
+            setupControls();
+            
+            // Iniciar loop do jogo
+            gameLoop();
+            
+            // Configurar botão de pausa com toque triplo
+            let tapCount = 0;
+            let lastTap = 0;
+            
+            canvas.addEventListener('touchstart', (e) => {
+                const currentTime = Date.now();
+                const tapLength = currentTime - lastTap;
+                
+                if (tapLength < 500 && tapLength > 0) {
+                    tapCount++;
+                } else {
+                    tapCount = 1;
+                }
+                
+                lastTap = currentTime;
+                
+                if (tapCount === 3) {
+                    tapCount = 0;
+                    togglePause();
+                }
+            });
+            
+            // Botão de volume para iOS
+            document.addEventListener('touchstart', () => {
+                if (audioEnabled && gameAudio.bgMusic.paused) {
+                    gameAudio.bgMusic.play().catch(() => {});
+                }
+            }, { once: true });
+            
+            console.log('🎮 Jogo inicializado com sucesso!');
+            console.log('📱 Otimizado para formato mobile (375x667)');
+            console.log('👤 Suporte: Dayvisson Silva de Oliveira');
+            console.log('📞 +55 34 99191-5258');
+        }
+
+        // ==================== INICIAR CARREGAMENTO ====================
+        window.addEventListener('load', loadGameAssets);
+        
+        // Prevenir comportamentos padrão indesejados
+        document.addEventListener('touchmove', (e) => {
+            if (e.scale !== 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        document.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+        });
+        
+        // Suporte a instalação como PWA
+        window.addEventListener('beforeinstallprompt', (e) => {
+            console.log('📱 PWA pode ser instalado');
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
+   ↑
+←  ○  →
+   ↓
+👊   🦶   🛡️
+SOCAR CHUTAR DEFENDER
+
+💥   ✨   ⚡
+ESPECIAL KI TRANSFORMAR
